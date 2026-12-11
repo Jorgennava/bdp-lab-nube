@@ -26,7 +26,8 @@ def cobertura_giros_html(zona, giros, giro_activo):
     for etiqueta, campo in giros.items():
         cantidad = int(zona[campo] or 0)
         tasa = cantidad * 10000 / poblacion if poblacion > 0 else 0
-        p25, p75 = UMBRALES[campo]
+        clave_giro = str(campo).strip().lower()
+        p25, p75 = UMBRALES[clave_giro]
 
         if poblacion < 1000:
             nivel = "Sin evaluar"

@@ -308,9 +308,9 @@ def mostrar_mapa_oportunidades():
     )
 
     st.caption(
-        "Cobertura baja significa menor presencia relativa "
-        "de establecimientos frente a otras zonas de CDMX. "
-        "No demuestra demanda insatisfecha ni garantiza rentabilidad."
+        "Las zonas de baja cobertura son puntos de partida para explorar "
+        "posibles oportunidades comerciales. Una menor presencia de negocios "
+        "no implica necesariamente demanda insatisfecha ni garantiza rentabilidad."
     )
 
     # ------------------------------------------------------
