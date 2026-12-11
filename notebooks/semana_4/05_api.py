@@ -50,6 +50,7 @@ HDFS_NAMENODE_PORT = "9000"
 spark = (
     SparkSession.builder.appName("API_PrediccionOXXO")
     .config("spark.driver.memory", "2g")  # BDP v7: recorte de un estado
+    .config("spark.sql.autoBroadcastJoinThreshold", "-1")
     .config("spark.locality.wait", "0")
     # BDP v7: Sedona 1.9.1 ya viene pre-cargado en el laboratorio (sin descargas de Maven)
     .config("spark.serializer", "org.apache.spark.serializer.KryoSerializer")
@@ -186,6 +187,91 @@ def predict():
     except Exception as e:
         print(f"ERROR: Ha ocurrido un error procesando la petición: {e}")
         return jsonify({"error": "Error interno del servidor.", "details": str(e)}), 500
+
+
+# =============================================================================
+# PERFIL COMERCIAL DE 500 METROS
+# =============================================================================
+@app.route("/profile", methods=["POST"])
+def profile():
+    data = request.get_json(silent=True) or {}
+
+    try:
+        lat = float(data["latitude"])
+        lon = float(data["longitude"])
+
+        if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+            raise ValueError("Coordenadas fuera de rango")
+
+    except (KeyError, TypeError, ValueError):
+        return jsonify({"error": "Coordenadas inválidas"}), 400
+
+    try:
+        x, y = convertir_4326_a_6372(lon, lat)
+        radio = 500
+
+        punto = f"ST_Point({x}, {y})"
+        circulo = f"ST_Buffer({punto}, {radio})"
+
+        negocios = g_denue_raw_sdf.filter(
+            F.expr(
+                f"ST_Distance(geometry, {punto}) <= {radio}"
+            )
+        )
+
+        giros = {
+            "461110": "abarrotes",
+            "465311": "papelerias",
+            "722515": "cafeterias",
+            "464111": "farmacias"
+        }
+
+        agregaciones = [
+            F.count("*").alias("total_establecimientos")
+        ]
+
+        for codigo, nombre in giros.items():
+            agregaciones.append(
+                F.sum(
+                    F.when(F.col("codigo_act") == codigo, 1)
+                     .otherwise(0)
+                ).alias(nombre)
+            )
+
+        resumen_negocios = negocios.agg(
+            *agregaciones
+        ).first().asDict()
+
+        manzanas = g_censo_sdf.filter(
+            F.expr(f"ST_Intersects(geometry, {circulo})")
+        )
+
+        resumen_censo = manzanas.agg(
+            F.count("*").alias("manzanas"),
+            F.sum(F.col("POBTOT")).alias("poblacion"),
+            F.sum(F.col("VIVTOT")).alias("viviendas")
+        ).first().asDict()
+
+        resultado = {
+            "latitude": lat,
+            "longitude": lon,
+            "radio_metros": radio,
+            **resumen_censo,
+            **resumen_negocios
+        }
+
+        resultado = {
+            k: (0 if v is None else v)
+            for k, v in resultado.items()
+        }
+
+        return jsonify(resultado)
+
+    except Exception as e:
+        return jsonify({
+            "error": "Error calculando el perfil comercial",
+            "details": str(e)
+        }), 500
 
 if __name__ == "__main__":
     app.run(host='0.0.0.0', port=5001, debug=False)
