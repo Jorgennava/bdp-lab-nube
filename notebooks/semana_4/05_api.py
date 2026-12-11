@@ -95,6 +95,13 @@ g_denue_sdf = g_denue_raw_sdf.withColumn("codigo_act_2c", F.substring(col("codig
     )
 numeric_censo_cols = [f.name for f in g_censo_sdf.schema.fields if isinstance(f.dataType, (IntegerType, DoubleType, LongType, FloatType))]
 g_censo_sdf = g_censo_sdf.na.fill(0, subset=numeric_censo_cols)
+
+# OPTIMIZACIÓN EXPERIMENTAL: cachear DENUE procesado
+print("Preparando caché DENUE...")
+g_denue_sdf = g_denue_sdf.cache()
+g_denue_sdf.count()
+print("Caché DENUE listo.")
+
 print("✅ Recursos cargados y listos.")
 
 
