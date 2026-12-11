@@ -1,6 +1,7 @@
 import folium
 import requests
 import streamlit as st
+from indicadores_traza import cobertura_giros_html, perfil_comercial_html
 
 from elasticsearch import Elasticsearch
 from comparador import agregar_punto, mostrar_barra_comparacion
@@ -424,34 +425,12 @@ def mostrar_mapa_oportunidades():
                 f'{zona_activa[columna_nivel]}'
             )
 
-            st.metric(
-                "Población",
-                f'{zona_activa["poblacion"]:,}'
+            st.metric("Población de la celda", f'{zona_activa["poblacion"]:,}')
+
+            st.markdown(
+                cobertura_giros_html(zona_activa, GIROS, giro),
+                unsafe_allow_html=True
             )
-
-            st.metric(
-                f"Establecimientos · {giro_etiqueta}",
-                f'{zona_activa[giro]:,}'
-            )
-
-            cobertura = zona_activa[columna_cobertura]
-
-            st.metric(
-                "Cobertura / 10,000 hab.",
-                (
-                    f"{cobertura:.2f}"
-                    if cobertura is not None
-                    else "N/D"
-                )
-            )
-
-            st.markdown("**Otros giros en esta celda**")
-
-            for etiqueta, nombre in GIROS.items():
-                st.write(
-                    f'{etiqueta}: '
-                    f'**{zona_activa[nombre]:,}**'
-                )
 
             st.caption(
                 "Estos indicadores corresponden "
@@ -548,32 +527,13 @@ def mostrar_mapa_oportunidades():
             f'{prediccion["confidence"]:.1f}%'
         )
 
-        st.markdown("**Perfil comercial · 500 m**")
+        st.markdown("**Perfil comercial · radio de 500 m**")
 
         p1, p2 = st.columns(2)
+        p1.metric("Población", f'{perfil["poblacion"]:,}')
+        p2.metric("Negocios", f'{perfil["total_establecimientos"]:,}')
 
-        p1.metric(
-            "Población",
-            f'{perfil["poblacion"]:,}'
-        )
-
-        p2.metric(
-            "Negocios",
-            f'{perfil["total_establecimientos"]:,}'
-        )
-
-        st.write(
-            f'**Abarrotes:** {perfil["abarrotes"]:,}'
-        )
-        st.write(
-            f'**Papelerías:** {perfil["papelerias"]:,}'
-        )
-        st.write(
-            f'**Cafeterías:** {perfil["cafeterias"]:,}'
-        )
-        st.write(
-            f'**Farmacias:** {perfil["farmacias"]:,}'
-        )
+        st.markdown(perfil_comercial_html(perfil), unsafe_allow_html=True)
 
         st.caption(
             "La clasificación indica similitud con entornos "

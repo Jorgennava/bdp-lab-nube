@@ -2,6 +2,7 @@ import math
 import requests
 import folium
 import streamlit as st
+from indicadores_traza import cobertura_giros_html, perfil_comercial_html
 from streamlit_folium import st_folium
 from elasticsearch import Elasticsearch
 from comparador import agregar_punto, mostrar_barra_comparacion
@@ -304,17 +305,12 @@ if modulo == "Explorar ubicaciones":
             st.caption("El modelo identifica similitud con entornos OXXO o abarrotes; no predice ventas ni éxito comercial.")
 
             st.markdown("#### Perfil comercial · radio de 500 m")
+
             a, b = st.columns(2)
             a.metric("Población censal", f'{perfil["poblacion"]:,}')
             b.metric("Establecimientos", f'{perfil["total_establecimientos"]:,}')
 
-            a, b = st.columns(2)
-            a.metric("Abarrotes", perfil["abarrotes"])
-            b.metric("Papelerías", perfil["papelerias"])
-
-            a, b = st.columns(2)
-            a.metric("Cafeterías", perfil["cafeterias"])
-            b.metric("Farmacias", perfil["farmacias"])
+            st.markdown(perfil_comercial_html(perfil), unsafe_allow_html=True)
 
             st.caption(
                 "Población: suma de manzanas que intersectan el radio; "
